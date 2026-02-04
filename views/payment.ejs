@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment - Grow</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background-color: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .payment-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      padding: 30px;
+      max-width: 450px;
+      width: 100%;
+    }
+
+    .payment-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .payment-header h1 {
+      color: #333;
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .payment-header p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .payment-amount {
+      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+    }
+
+    .payment-amount .label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .payment-amount .value {
+      font-size: 36px;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    .payment-details {
+      margin-bottom: 25px;
+    }
+
+    .payment-details h3 {
+      color: #333;
+      font-size: 16px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      color: #555;
+      font-size: 14px;
+    }
+
+    .detail-row .label {
+      color: #888;
+    }
+
+    .btn-pay {
+      width: 100%;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-pay:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-pay:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      color: #666;
+      background: transparent;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+
+    .btn-cancel:hover {
+      background: #f5f5f5;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error-message {
+      background: #fee;
+      color: #c00;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+      font-size: 14px;
+    }
+
+    .secure-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+      color: #888;
+      font-size: 12px;
+    }
+
+    .secure-badge svg {
+      width: 16px;
+      height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="payment-container">
+    <div class="payment-header">
+      <h1>Complete Your Payment</h1>
+      <p>Secure payment powered by Grow</p>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+
+    <div class="payment-amount">
+      <div class="label">Amount to Pay</div>
+      <div class="value"><%= currency %> <%= amount %></div>
+    </div>
+
+    <div class="payment-details">
+      <h3>Order Details</h3>
+      <% if (contact && contact.email) { %>
+      <div class="detail-row">
+        <span class="label">Email</span>
+        <span><%= contact.email %></span>
+      </div>
+      <% } %>
+      <% if (contact && (contact.first_name || contact.last_name)) { %>
+      <div class="detail-row">
+        <span class="label">Name</span>
+        <span><%= contact.first_name || '' %> <%= contact.last_name || '' %></span>
+      </div>
+      <% } %>
+      <% if (orderId) { %>
+      <div class="detail-row">
+        <span class="label">Order ID</span>
+        <span><%= orderId %></span>
+      </div>
+      <% } %>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Redirecting to secure payment...</p>
+    </div>
+
+    <button class="btn-pay" id="payButton" onclick="initiatePayment()">
+      Pay <%= currency %> <%= amount %>
+    </button>
+
+    <button class="btn-cancel" onclick="cancelPayment()">
+      Cancel
+    </button>
+
+    <div class="secure-badge">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+      </svg>
+      Secure SSL Encrypted Payment
+    </div>
+  </div>
+
+  <script>
+    // Payment data from server
+    const paymentData = {
+      paymentId: '<%= paymentId %>',
+      amount: <%= amount %>,
+      currency: '<%= currency %>',
+      contact: <%- JSON.stringify(contact) %>,
+      orderId: '<%= orderId %>',
+      transactionId: '<%= transactionId %>',
+      locationId: '<%= locationId %>',
+      mode: '<%= mode %>'
+    };
+
+    // Send ready signal to GHL parent when iframe loads
+    window.addEventListener('load', function() {
+      sendToParent({
+        type: 'custom_provider_ready',
+        loaded: true,
+        addCardOnFileSupported: false
+      });
+    });
+
+    // Listen for messages from GHL parent
+    window.addEventListener('message', function(event) {
+      console.log('Message from parent:', event.data);
+
+      if (event.data && event.data.type === 'payment_initiate_props') {
+        // Update payment data with fresh props from GHL
+        Object.assign(paymentData, event.data);
+        updateUI();
+      }
+    });
+
+    function updateUI() {
+      // Update displayed amount if it changed
+      const amountElements = document.querySelectorAll('.payment-amount .value, .btn-pay');
+      if (paymentData.amount) {
+        document.querySelector('.payment-amount .value').textContent =
+          `${paymentData.currency || 'ILS'} ${paymentData.amount}`;
+        document.querySelector('.btn-pay').textContent =
+          `Pay ${paymentData.currency || 'ILS'} ${paymentData.amount}`;
+      }
+    }
+
+    function sendToParent(message) {
+      if (window.parent !== window) {
+        window.parent.postMessage(message, '*');
+      }
+      console.log('Sent to parent:', message);
+    }
+
+    async function initiatePayment() {
+      const payButton = document.getElementById('payButton');
+      const loading = document.getElementById('loading');
+      const errorMessage = document.getElementById('errorMessage');
+
+      // Reset error state
+      errorMessage.style.display = 'none';
+      errorMessage.textContent = '';
+
+      // Show loading state
+      payButton.disabled = true;
+      payButton.style.display = 'none';
+      loading.style.display = 'block';
+
+      try {
+        // Call backend to create Grow payment process
+        const response = await fetch('/api/grow/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            paymentId: paymentData.paymentId,
+            amount: paymentData.amount,
+            contact: paymentData.contact,
+            description: `Order ${paymentData.orderId || paymentData.paymentId}`
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success && result.paymentUrl) {
+          // Redirect to Grow payment page
+          window.location.href = result.paymentUrl;
+        } else {
+          throw new Error(result.error || 'Failed to create payment');
+        }
+      } catch (error) {
+        console.error('Payment error:', error);
+
+        // Show error
+        errorMessage.textContent = error.message || 'An error occurred. Please try again.';
+        errorMessage.style.display = 'block';
+
+        // Reset button state
+        payButton.disabled = false;
+        payButton.style.display = 'block';
+        loading.style.display = 'none';
+      }
+    }
+
+    function cancelPayment() {
+      sendToParent({
+        type: 'custom_element_close_response'
+      });
+    }
+  </script>
+</body>
+</html>

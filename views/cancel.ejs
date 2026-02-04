@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Cancelled</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background-color: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .cancel-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      padding: 40px;
+      max-width: 450px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .cancel-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 25px;
+    }
+
+    .cancel-icon svg {
+      width: 40px;
+      height: 40px;
+      color: white;
+    }
+
+    h1 {
+      color: #333;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .message {
+      color: #666;
+      font-size: 16px;
+      margin-bottom: 30px;
+    }
+
+    .btn-retry {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-bottom: 10px;
+    }
+
+    .btn-retry:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-close {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      color: #666;
+      background: transparent;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-close:hover {
+      background: #f5f5f5;
+    }
+  </style>
+</head>
+<body>
+  <div class="cancel-container">
+    <div class="cancel-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
+      </svg>
+    </div>
+
+    <h1>Payment Cancelled</h1>
+    <p class="message">Your payment was not completed. You can try again or close this window.</p>
+
+    <button class="btn-retry" onclick="retryPayment()">Try Again</button>
+    <button class="btn-close" onclick="closePayment()">Close</button>
+  </div>
+
+  <script>
+    const paymentId = '<%= paymentId %>';
+
+    function retryPayment() {
+      // Go back to payment page
+      window.history.back();
+    }
+
+    function closePayment() {
+      // Notify GHL parent that payment was cancelled
+      const message = {
+        type: 'custom_element_close_response'
+      };
+
+      if (window.parent !== window) {
+        window.parent.postMessage(message, '*');
+      }
+    }
+
+    // Notify parent about cancellation
+    window.addEventListener('load', function() {
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: 'custom_element_error_response',
+          error: 'Payment was cancelled by user'
+        }, '*');
+      }
+    });
+  </script>
+</body>
+</html>
